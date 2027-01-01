@@ -1,0 +1,22 @@
+{
+  "name": "shouji-caixiao",
+  "version": "3.0.1",
+  "description": "手机采销系统：支持手机与电脑、离线开单和自动同步的库存管理应用",
+  "scripts": {
+    "test": "node tests/ledger.cjs && node tests/projection.cjs && node tests/csv.cjs && node tests/worker.cjs && node tests/cycles.cjs && python3 tests/backup.py && python3 tests/cloud.py && python3 tests/browser.py && python3 tests/entry.py && python3 tests/offline.py && python3 tests/recovery.py && python3 tests/personal.py && python3 tests/tabs.py",
+    "build": "python3 build.py",
+    "start": "node server.cjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@zxing/library": "0.21.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-static": "0.468.0",
+    "pg": "^8.23.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "3.5.3"
+  }
+}

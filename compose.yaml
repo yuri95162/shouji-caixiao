@@ -1,0 +1,64 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      # Keep the legacy database name so existing volumes can be upgraded in place.
+      POSTGRES_DB: wenbin
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d wenbin"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  app:
+    image: shouji-caixiao:3.0.1
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${APP_PORT:-3780}:3000"
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: wenbin
+      APP_ORIGIN: ${APP_ORIGIN:?set APP_ORIGIN}
+      SEQUENCE_DIR: /app/sequence
+      LAST_ISSUED: ${LAST_ISSUED:-}
+      MAX_LEDGER_MB: ${MAX_LEDGER_MB:-20}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      TZ: Asia/Shanghai
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - sequence:/app/sequence
+    read_only: true
+    security_opt: [no-new-privileges:true]
+  backup:
+    image: postgres:17-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: wenbin
+      TZ: Asia/Shanghai
+    volumes:
+      - ./backups:/backup
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["sh","/backup.sh"]
+volumes:
+  pgdata:
+  sequence:

@@ -1,0 +1,11 @@
+node_modules/
+public/
+*.zip
+__pycache__/
+
+.env*
+!.env.example
+web/
+backups/
+*.dump
+*.sql
